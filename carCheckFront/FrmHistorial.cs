@@ -3,6 +3,7 @@ using carCheckBussines;
 using carCheckEntities;
 using carCheckServicios;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -17,6 +18,11 @@ namespace carCheckFront
 
         private readonly VehiculoNegocio vehiculoNegocio =
             new VehiculoNegocio();
+
+        private List<Servicio> serviciosVehiculo =
+            new List<Servicio>();
+
+        private bool cargandoFiltros = false;
 
         public FrmHistorial()
         {
@@ -75,6 +81,18 @@ namespace carCheckFront
         {
             try
             {
+                if (Sesion.UsuarioActual == null)
+                {
+                    MessageBox.Show(
+                        "No hay una sesión activa.",
+                        "CarCheck",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    Close();
+                    return;
+                }
+
                 int usuarioId = Sesion.UsuarioActual.Id;
 
                 var vehiculos =
@@ -96,12 +114,9 @@ namespace carCheckFront
                 if (opciones.Count == 0)
                 {
                     dgvHistorial.DataSource = null;
-
-                    MessageBox.Show(
-                        "Todavía no tenés vehículos registrados.",
-                        "CarCheck",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
+                    lblSinResultados.Visible = true;
+                    lblSinResultados.Text =
+                        "Todavía no tenés vehículos registrados.";
 
                     return;
                 }
@@ -127,6 +142,7 @@ namespace carCheckFront
                     return;
 
                 int usuarioId = Sesion.UsuarioActual.Id;
+
                 int vehiculoId = Convert.ToInt32(
                     cmbVehiculos.SelectedValue);
 
@@ -139,6 +155,7 @@ namespace carCheckFront
                 if (vehiculo == null)
                 {
                     dgvHistorial.DataSource = null;
+                    serviciosVehiculo.Clear();
 
                     MessageBox.Show(
                         "No tenés autorización para acceder a este vehículo.",
@@ -153,77 +170,16 @@ namespace carCheckFront
                 var servicios =
                     servicioNegocio.ObtenerServiciosPorUsuario(usuarioId);
 
-                // Filtrar los servicios del vehículo seleccionado
-                var historial = servicios
+                // Guardar todos los servicios del vehículo seleccionado
+                serviciosVehiculo = servicios
                     .Where(s => s.VehiculoId == vehiculo.Id)
-                    .Select(s => new
-                    {
-                        s.Id,
-                        Fecha = s.Fecha,
-                        TipoServicio = s.TipoServicio == null
-                            ? "Sin especificar"
-                            : s.TipoServicio.Nombre,
-                        Kilometraje = s.Kilometraje,
-                        Descripcion = string.IsNullOrWhiteSpace(
-                            s.Descripcion)
-                            ? "Sin descripción"
-                            : s.Descripcion,
-                        Costo = s.Costo
-                    })
                     .OrderByDescending(s => s.Fecha)
                     .ToList();
 
-                dgvHistorial.DataSource = historial;
+                CargarTiposServicio();
 
-                if (dgvHistorial.Columns.Contains("Id"))
-                    dgvHistorial.Columns["Id"].Visible = false;
-
-                if (dgvHistorial.Columns.Contains("Fecha"))
-                {
-                    dgvHistorial.Columns["Fecha"].HeaderText = "Fecha";
-                    dgvHistorial.Columns["Fecha"].DefaultCellStyle.Format =
-                        "dd/MM/yyyy";
-                }
-
-                if (dgvHistorial.Columns.Contains("TipoServicio"))
-                {
-                    dgvHistorial.Columns["TipoServicio"].HeaderText =
-                        "Tipo de servicio";
-                }
-
-                if (dgvHistorial.Columns.Contains("Kilometraje"))
-                {
-                    dgvHistorial.Columns["Kilometraje"].HeaderText = "Km";
-                    dgvHistorial.Columns["Kilometraje"]
-                        .DefaultCellStyle.Format = "N0";
-                }
-
-                if (dgvHistorial.Columns.Contains("Descripcion"))
-                {
-                    dgvHistorial.Columns["Descripcion"].HeaderText =
-                        "Descripción";
-                }
-
-                if (dgvHistorial.Columns.Contains("Costo"))
-                {
-                    dgvHistorial.Columns["Costo"].HeaderText = "Costo";
-                    dgvHistorial.Columns["Costo"].DefaultCellStyle.Format =
-                        "C2";
-
-                    dgvHistorial.Columns["Costo"].DefaultCellStyle
-                        .FormatProvider =
-                        CultureInfo.GetCultureInfo("es-AR");
-                }
-
-                if (historial.Count == 0)
-                {
-                    MessageBox.Show(
-                        "Este vehículo todavía no tiene servicios registrados. " +
-                        "Podés exportar igualmente su informe en PDF.",
-                        "Historial de mantenimiento",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-                }
+                // Mostrar el historial aplicando los filtros actuales
+                AplicarFiltros(false);
             }
             catch (Exception ex)
             {
@@ -232,6 +188,174 @@ namespace carCheckFront
                     "CarCheck",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+            }
+        }
+
+        // Cargar los tipos de servicio disponibles
+        private void CargarTiposServicio()
+        {
+            cargandoFiltros = true;
+
+            try
+            {
+                cmbTipoServicio.Items.Clear();
+
+                cmbTipoServicio.Items.Add("Todos");
+
+                var tipos = serviciosVehiculo
+                    .Where(s => s.TipoServicio != null)
+                    .Select(s => s.TipoServicio.Nombre)
+                    .Where(nombre => !string.IsNullOrWhiteSpace(nombre))
+                    .Distinct()
+                    .OrderBy(nombre => nombre)
+                    .ToList();
+
+                foreach (var tipo in tipos)
+                {
+                    cmbTipoServicio.Items.Add(tipo);
+                }
+
+                cmbTipoServicio.SelectedIndex = 0;
+            }
+            finally
+            {
+                cargandoFiltros = false;
+            }
+        }
+
+        // Aplicar filtros combinados
+        private void AplicarFiltros(bool mostrarError = true)
+        {
+            if (cargandoFiltros)
+                return;
+
+            bool usarFechaDesde = dtpDesde.Checked;
+            bool usarFechaHasta = dtpHasta.Checked;
+
+            DateTime fechaDesde = dtpDesde.Value.Date;
+            DateTime fechaHasta = dtpHasta.Value.Date;
+
+            // Validar rango de fechas
+            if (usarFechaDesde &&
+                usarFechaHasta &&
+                fechaDesde > fechaHasta)
+            {
+                if (mostrarError)
+                {
+                    MessageBox.Show(
+                        "La fecha inicial no puede ser posterior a la fecha final.",
+                        "Rango de fechas inválido",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+
+                return;
+            }
+
+            // Partir siempre del historial completo del vehículo
+            IEnumerable<Servicio> resultado = serviciosVehiculo;
+
+            // Filtro por tipo de servicio
+            if (cmbTipoServicio.SelectedItem != null &&
+                cmbTipoServicio.SelectedItem.ToString() != "Todos")
+            {
+                string tipoSeleccionado =
+                    cmbTipoServicio.SelectedItem.ToString();
+
+                resultado = resultado.Where(s =>
+                    s.TipoServicio != null &&
+                    s.TipoServicio.Nombre == tipoSeleccionado);
+            }
+
+            // Filtro desde una fecha
+            if (usarFechaDesde)
+            {
+                resultado = resultado.Where(s =>
+                    s.Fecha.Date >= fechaDesde);
+            }
+
+            // Filtro hasta una fecha (incluye todo ese día)
+            if (usarFechaHasta)
+            {
+                resultado = resultado.Where(s =>
+                    s.Fecha.Date <= fechaHasta);
+            }
+
+            var historial = resultado
+                .OrderByDescending(s => s.Fecha)
+                .Select(s => new
+                {
+                    s.Id,
+                    Fecha = s.Fecha,
+                    TipoServicio = s.TipoServicio == null
+                        ? "Sin especificar"
+                        : s.TipoServicio.Nombre,
+                    Kilometraje = s.Kilometraje,
+                    Descripcion = string.IsNullOrWhiteSpace(s.Descripcion)
+                        ? "Sin descripción"
+                        : s.Descripcion,
+                    Costo = s.Costo
+                })
+                .ToList();
+
+            dgvHistorial.DataSource = historial;
+
+            ConfigurarColumnas();
+
+            // Informar cuando no hay resultados
+            lblSinResultados.Visible = historial.Count == 0;
+
+            if (historial.Count == 0)
+            {
+                lblSinResultados.Text =
+                    serviciosVehiculo.Count == 0
+                    ? "Este vehículo todavía no tiene servicios registrados."
+                    : "No se encontraron servicios con los filtros seleccionados.";
+            }
+        }
+
+        // Configurar encabezados y formatos de las columnas
+        private void ConfigurarColumnas()
+        {
+            if (dgvHistorial.Columns.Contains("Id"))
+                dgvHistorial.Columns["Id"].Visible = false;
+
+            if (dgvHistorial.Columns.Contains("Fecha"))
+            {
+                dgvHistorial.Columns["Fecha"].HeaderText = "Fecha";
+                dgvHistorial.Columns["Fecha"].DefaultCellStyle.Format =
+                    "dd/MM/yyyy";
+            }
+
+            if (dgvHistorial.Columns.Contains("TipoServicio"))
+            {
+                dgvHistorial.Columns["TipoServicio"].HeaderText =
+                    "Tipo de servicio";
+            }
+
+            if (dgvHistorial.Columns.Contains("Kilometraje"))
+            {
+                dgvHistorial.Columns["Kilometraje"].HeaderText = "Km";
+                dgvHistorial.Columns["Kilometraje"]
+                    .DefaultCellStyle.Format = "N0";
+            }
+
+            if (dgvHistorial.Columns.Contains("Descripcion"))
+            {
+                dgvHistorial.Columns["Descripcion"].HeaderText =
+                    "Descripción";
+            }
+
+            if (dgvHistorial.Columns.Contains("Costo"))
+            {
+                dgvHistorial.Columns["Costo"].HeaderText = "Costo";
+
+                dgvHistorial.Columns["Costo"].DefaultCellStyle.Format =
+                    "C2";
+
+                dgvHistorial.Columns["Costo"].DefaultCellStyle
+                    .FormatProvider =
+                    CultureInfo.GetCultureInfo("es-AR");
             }
         }
 
@@ -247,13 +371,75 @@ namespace carCheckFront
             }
         }
 
+        // Cambiar tipo de servicio
+        private void cmbTipoServicio_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        // Cambiar fecha desde
+        private void dtpDesde_ValueChanged(
+            object sender,
+            EventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        // Cambiar fecha hasta
+        private void dtpHasta_ValueChanged(
+            object sender,
+            EventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        // Cambiar si se utiliza una fecha desde
+        private void dtpDesde_CloseUp(
+            object sender,
+            EventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        // Cambiar si se utiliza una fecha hasta
+        private void dtpHasta_CloseUp(
+            object sender,
+            EventArgs e)
+        {
+            AplicarFiltros();
+        }
+
         // Botón Actualizar
         private void btnActualizar_Click(object sender, EventArgs e)
         {
             CargarHistorial();
         }
 
-        // Exportar historial del vehículo seleccionado
+        // Limpiar filtros
+        private void btnLimpiarFiltros_Click(
+            object sender,
+            EventArgs e)
+        {
+            cargandoFiltros = true;
+
+            try
+            {
+                cmbTipoServicio.SelectedIndex = 0;
+
+                dtpDesde.Checked = false;
+                dtpHasta.Checked = false;
+            }
+            finally
+            {
+                cargandoFiltros = false;
+            }
+
+            AplicarFiltros(false);
+        }
+
+        // Exportar historial completo del vehículo seleccionado
         private void btnExportarPdf_Click(object sender, EventArgs e)
         {
             try
@@ -270,6 +456,7 @@ namespace carCheckFront
                 }
 
                 int usuarioId = Sesion.UsuarioActual.Id;
+
                 int vehiculoId = Convert.ToInt32(
                     cmbVehiculos.SelectedValue);
 
@@ -294,7 +481,8 @@ namespace carCheckFront
                 var servicios =
                     servicioNegocio.ObtenerServiciosPorUsuario(usuarioId);
 
-                // Filtrar el historial del vehículo
+                // Filtrar solamente por el vehículo.
+                // No se aplican los filtros visuales al PDF.
                 var historialVehiculo = servicios
                     .Where(s => s.VehiculoId == vehiculo.Id)
                     .OrderByDescending(s => s.Fecha)
@@ -313,7 +501,7 @@ namespace carCheckFront
                 if (dialogo.ShowDialog() != DialogResult.OK)
                     return;
 
-                // Generar el PDF
+                // Generar el PDF con el historial completo
                 ReporteHistorialPdf.Generar(
                     vehiculo,
                     historialVehiculo,
@@ -336,4 +524,3 @@ namespace carCheckFront
         }
     }
 }
-

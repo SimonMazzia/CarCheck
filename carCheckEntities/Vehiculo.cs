@@ -22,6 +22,8 @@ public class Vehiculo
 
     public int Kilometraje { get; set; }
 
+    public bool Activo { get; set; } = true;
+
     [Required]
     public int UsuarioId { get; set; }
     public Usuario Usuario { get; set; }

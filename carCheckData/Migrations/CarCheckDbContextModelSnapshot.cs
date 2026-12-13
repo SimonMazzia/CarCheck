@@ -47,6 +47,9 @@ namespace carCheckData.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
                     b.Property<decimal>("Costo")
                         .HasColumnType("decimal(10,2)");
 
@@ -139,6 +142,9 @@ namespace carCheckData.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
 
                     b.Property<int>("Anio")
                         .HasColumnType("int");

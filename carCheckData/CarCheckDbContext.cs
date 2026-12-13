@@ -1,6 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using carCheckEntities;
-using System.Linq;
 
 namespace carCheckData
 {
@@ -12,12 +12,27 @@ namespace carCheckData
         public DbSet<TipoServicio> TiposServicio { get; set; }
         public DbSet<Estado> Estados { get; set; }
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        protected override void OnConfiguring(
+            DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
             {
-                optionsBuilder.UseSqlServer("Server=SIMON_PC\\SQLEXPRESS;Database=CarCheckDB;Trusted_Connection=True;TrustServerCertificate=True;");
+                optionsBuilder.UseSqlServer(
+                    "Server=SIMON_PC\\SQLEXPRESS;Database=CarCheckDB;Trusted_Connection=True;TrustServerCertificate=True;");
             }
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Baja lógica de vehículos
+            modelBuilder.Entity<Vehiculo>()
+                .HasQueryFilter(v => v.Activo);
+
+            // Baja lógica de servicios
+            modelBuilder.Entity<Servicio>()
+                .HasQueryFilter(s => s.Activo);
         }
     }
 }

@@ -22,4 +22,6 @@ public class Servicio
 
     [Column(TypeName = "decimal(10,2)")]
     public decimal Costo { get; set; }
+
+    public bool Activo { get; set; } = true;
 }
