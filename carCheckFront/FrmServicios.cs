@@ -1,11 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
+﻿
+using System;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.Windows.Forms;
 
 using carCheckBussines;
@@ -25,9 +22,28 @@ namespace carCheckFront
         private readonly TipoServicioNegocio tipoServicioNegocio =
             new TipoServicioNegocio();
 
-        // ID del servicio que estamos modificando.
-        // Si es null, estamos creando uno nuevo.
         private int? servicioId;
+
+        // Paleta visual CarCheck
+        private readonly Color azul =
+            Color.FromArgb(0, 122, 204);
+
+        private readonly Color azulOscuro =
+            Color.FromArgb(25, 43, 65);
+
+        private readonly Color fondo =
+            Color.FromArgb(243, 246, 250);
+
+        private readonly Color texto =
+            Color.FromArgb(43, 55, 70);
+
+        private readonly Color textoSecundario =
+            Color.FromArgb(125, 137, 150);
+
+        private readonly Color borde =
+            Color.FromArgb(225, 231, 238);
+
+        private Label labelSubtitulo;
 
         public FrmServicios(int? servicioId = null)
         {
@@ -35,8 +51,278 @@ namespace carCheckFront
 
             this.servicioId = servicioId;
 
+            // Eventos visuales
+            panel1.Paint += Panel1_Paint;
+            panel2.Paint += Panel2_Paint;
+
+            Resize += FrmServicios_Resize;
+
+            // Mantener el evento de carga
             Load += FrmServicios_Load;
+
+            CrearSubtitulo();
+            ConfigurarDiseno();
         }
+
+        // -----------------------------------------
+        // DISEÑO GENERAL
+        // -----------------------------------------
+
+        private void ConfigurarDiseno()
+        {
+            Text = "CarCheck - Servicios";
+            BackColor = fondo;
+            Font = new Font("Segoe UI", 9F);
+
+            panel1.Height = 82;
+            panel1.BackColor = azulOscuro;
+
+            labelTitulo.Location = new Point(25, 12);
+            labelTitulo.Font =
+                new Font("Segoe UI", 17F, FontStyle.Bold);
+
+            labelTitulo.ForeColor = Color.White;
+
+            btnVolver.Location =
+                new Point(panel1.Width - 120, 20);
+
+            btnVolver.Size = new Size(100, 38);
+            btnVolver.Anchor =
+                AnchorStyles.Top | AnchorStyles.Right;
+
+            EstilizarBoton(
+                btnVolver,
+                Color.White,
+                azulOscuro,
+                Color.FromArgb(230, 237, 245));
+
+            panel2.BackColor = Color.White;
+            panel2.Size = new Size(770, 480);
+
+            EstilizarCampos();
+            EstilizarBotones();
+
+            CentrarPanel();
+
+            panel1.Invalidate();
+            panel2.Invalidate();
+        }
+
+        private void CrearSubtitulo()
+        {
+            labelSubtitulo = new Label();
+
+            labelSubtitulo.AutoSize = true;
+            labelSubtitulo.Font =
+                new Font("Segoe UI", 9F);
+
+            labelSubtitulo.ForeColor =
+                Color.FromArgb(205, 218, 232);
+
+            labelSubtitulo.Location =
+                new Point(28, 48);
+
+            labelSubtitulo.Text =
+                "Registrá y administrá el mantenimiento de tus vehículos";
+
+            panel1.Controls.Add(labelSubtitulo);
+        }
+
+        private void CentrarPanel()
+        {
+            panel2.Location = new Point(
+                Math.Max(25, (ClientSize.Width - panel2.Width) / 2),
+                105);
+        }
+
+        private void FrmServicios_Resize(object sender, EventArgs e)
+        {
+            CentrarPanel();
+            panel1.Invalidate();
+        }
+
+        private void Panel1_Paint(object sender, PaintEventArgs e)
+        {
+            using (LinearGradientBrush brush =
+                new LinearGradientBrush(
+                    panel1.ClientRectangle,
+                    azulOscuro,
+                    Color.FromArgb(35, 65, 92),
+                    LinearGradientMode.Horizontal))
+            {
+                e.Graphics.FillRectangle(
+                    brush,
+                    panel1.ClientRectangle);
+            }
+
+            using (Pen pen = new Pen(azul, 3))
+            {
+                e.Graphics.DrawLine(
+                    pen,
+                    0,
+                    panel1.Height - 2,
+                    panel1.Width,
+                    panel1.Height - 2);
+            }
+        }
+
+        private void Panel2_Paint(object sender, PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode =
+                SmoothingMode.AntiAlias;
+
+            using (Pen pen = new Pen(borde, 1))
+            {
+                Rectangle rect = new Rectangle(
+                    0,
+                    0,
+                    panel2.Width - 1,
+                    panel2.Height - 1);
+
+                e.Graphics.DrawRectangle(pen, rect);
+            }
+        }
+
+        // -----------------------------------------
+        // ESTILO DE CAMPOS
+        // -----------------------------------------
+
+        private void EstilizarCampos()
+        {
+            EstilizarLabel(labelVehiculo);
+            EstilizarLabel(labelTipoServicio);
+            EstilizarLabel(labelFecha);
+            EstilizarLabel(labelKilometraje);
+            EstilizarLabel(labelCosto);
+            EstilizarLabel(labelDescripcion);
+
+            EstilizarCombo(cbmVehiculo);
+            EstilizarCombo(cbmTipoServicio);
+
+            EstilizarTextBox(txtKilometraje);
+            EstilizarTextBox(txtCosto);
+            EstilizarTextBox(txtDescripcion);
+
+            dtpFecha.Font =
+                new Font("Segoe UI", 10F);
+
+            dtpFecha.CalendarTitleBackColor = azul;
+            dtpFecha.CalendarTitleForeColor = Color.White;
+            dtpFecha.CalendarMonthBackground = Color.White;
+        }
+
+        private void EstilizarLabel(Label label)
+        {
+            label.Font =
+                new Font("Segoe UI", 9F, FontStyle.Bold);
+
+            label.ForeColor = texto;
+        }
+
+        private void EstilizarCombo(ComboBox combo)
+        {
+            combo.Font =
+                new Font("Segoe UI", 10F);
+
+            combo.BackColor = Color.White;
+            combo.ForeColor = texto;
+            combo.FlatStyle = FlatStyle.Flat;
+        }
+
+        private void EstilizarTextBox(TextBox txt)
+        {
+            txt.Font =
+                new Font("Segoe UI", 10F);
+
+            txt.BackColor = Color.White;
+            txt.ForeColor = texto;
+            txt.BorderStyle = BorderStyle.FixedSingle;
+        }
+
+        // -----------------------------------------
+        // ESTILO DE BOTONES
+        // -----------------------------------------
+
+        private void EstilizarBotones()
+        {
+            EstilizarBoton(
+                btnGuardar,
+                azul,
+                Color.White,
+                Color.FromArgb(0, 103, 177));
+
+            EstilizarBoton(
+                btnCancelar,
+                Color.White,
+                texto,
+                Color.FromArgb(240, 244, 248));
+
+            EstilizarBoton(
+                btnVolver,
+                Color.White,
+                texto,
+                Color.FromArgb(230, 237, 245));
+        }
+
+        private void EstilizarBoton(
+            Button boton,
+            Color colorFondo,
+            Color colorTexto,
+            Color colorHover)
+        {
+            boton.FlatStyle = FlatStyle.Flat;
+            boton.FlatAppearance.BorderSize = 0;
+
+            boton.BackColor = colorFondo;
+            boton.ForeColor = colorTexto;
+
+            boton.Font =
+                new Font("Segoe UI", 9F, FontStyle.Bold);
+
+            boton.Cursor = Cursors.Hand;
+            boton.UseVisualStyleBackColor = false;
+
+            // Evitar registrar repetidamente los eventos.
+            boton.MouseEnter -= Boton_MouseEnter;
+            boton.MouseLeave -= Boton_MouseLeave;
+
+            boton.MouseEnter += Boton_MouseEnter;
+            boton.MouseLeave += Boton_MouseLeave;
+
+            boton.Tag = new object[]
+            {
+                colorFondo,
+                colorHover
+            };
+        }
+
+        private void Boton_MouseEnter(object sender, EventArgs e)
+        {
+            Button boton = sender as Button;
+
+            if (boton == null || boton.Tag == null)
+                return;
+
+            object[] colores = (object[])boton.Tag;
+
+            boton.BackColor = (Color)colores[1];
+        }
+
+        private void Boton_MouseLeave(object sender, EventArgs e)
+        {
+            Button boton = sender as Button;
+
+            if (boton == null || boton.Tag == null)
+                return;
+
+            object[] colores = (object[])boton.Tag;
+
+            boton.BackColor = (Color)colores[0];
+        }
+
+        // -----------------------------------------
+        // CARGA INICIAL
+        // -----------------------------------------
 
         private void FrmServicios_Load(object sender, EventArgs e)
         {
@@ -47,6 +333,8 @@ namespace carCheckFront
             {
                 CargarServicioParaModificar();
             }
+
+            CentrarPanel();
         }
 
         private void CargarVehiculos()
@@ -75,6 +363,10 @@ namespace carCheckFront
             cbmTipoServicio.SelectedIndex = -1;
         }
 
+        // -----------------------------------------
+        // MODIFICAR SERVICIO
+        // -----------------------------------------
+
         private void CargarServicioParaModificar()
         {
             Servicio servicio =
@@ -88,11 +380,9 @@ namespace carCheckFront
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
 
-                this.Close();
+                Close();
                 return;
             }
-
-            // Cargamos los datos en los controles.
 
             cbmVehiculo.SelectedValue =
                 servicio.VehiculoId;
@@ -112,12 +402,21 @@ namespace carCheckFront
             txtDescripcion.Text =
                 servicio.Descripcion;
 
-            // Cambiamos el título del formulario.
-            labelTitulo.Text = "Modificar servicio técnico";
+            labelTitulo.Text =
+                "Modificar servicio técnico";
 
-            // Cambiamos el texto del botón.
-            btnGuardar.Text = "Guardar cambios";
+            labelSubtitulo.Text =
+                "Actualizá la información del mantenimiento registrado";
+
+            btnGuardar.Text =
+                "✓  Guardar cambios";
+
+            Text = "CarCheck - Modificar servicio";
         }
+
+        // -----------------------------------------
+        // EVENTOS AUXILIARES
+        // -----------------------------------------
 
         private void cbmVehiculo_SelectedIndexChanged(
             object sender,
@@ -141,19 +440,23 @@ namespace carCheckFront
             object sender,
             EventArgs e)
         {
-            if (decimal.TryParse(txtCosto.Text, out decimal costo))
+            if (decimal.TryParse(
+                txtCosto.Text,
+                out decimal costo))
             {
                 txtCosto.Text = costo.ToString("N0");
             }
         }
 
+        // -----------------------------------------
+        // GUARDAR SERVICIO
+        // -----------------------------------------
+
         private void btnGuardar_Click(
             object sender,
             EventArgs e)
         {
-            // -----------------------------
             // VALIDAR VEHÍCULO
-            // -----------------------------
 
             if (cbmVehiculo.SelectedIndex == -1)
             {
@@ -166,9 +469,7 @@ namespace carCheckFront
                 return;
             }
 
-            // -----------------------------
             // VALIDAR TIPO DE SERVICIO
-            // -----------------------------
 
             if (cbmTipoServicio.SelectedIndex == -1)
             {
@@ -181,9 +482,7 @@ namespace carCheckFront
                 return;
             }
 
-            // -----------------------------
             // VALIDAR KILOMETRAJE
-            // -----------------------------
 
             if (!int.TryParse(
                 txtKilometraje.Text,
@@ -209,9 +508,7 @@ namespace carCheckFront
                 return;
             }
 
-            // -----------------------------
             // VALIDAR COSTO
-            // -----------------------------
 
             string textoCosto = txtCosto.Text
                 .Replace(".", "")
@@ -219,8 +516,8 @@ namespace carCheckFront
 
             if (!decimal.TryParse(
                 textoCosto,
-                System.Globalization.NumberStyles.Any,
-                System.Globalization.CultureInfo.InvariantCulture,
+                NumberStyles.Any,
+                CultureInfo.InvariantCulture,
                 out decimal costo))
             {
                 MessageBox.Show(
@@ -243,9 +540,7 @@ namespace carCheckFront
                 return;
             }
 
-            // -----------------------------
             // CREAR OBJETO SERVICIO
-            // -----------------------------
 
             Servicio servicio = new Servicio
             {
@@ -268,9 +563,7 @@ namespace carCheckFront
                     txtDescripcion.Text.Trim()
             };
 
-            // -----------------------------
-            // MODIFICAR
-            // -----------------------------
+            // MODIFICAR SERVICIO
 
             if (servicioId.HasValue)
             {
@@ -286,7 +579,7 @@ namespace carCheckFront
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
 
-                    this.Close();
+                    Close();
                 }
                 else
                 {
@@ -300,9 +593,7 @@ namespace carCheckFront
                 return;
             }
 
-            // -----------------------------
-            // REGISTRAR NUEVO
-            // -----------------------------
+            // REGISTRAR NUEVO SERVICIO
 
             if (servicioNegocio.RegistrarServicio(
                 servicio,
@@ -314,7 +605,7 @@ namespace carCheckFront
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
 
-                this.Close();
+                Close();
             }
             else
             {
@@ -326,11 +617,15 @@ namespace carCheckFront
             }
         }
 
+        // -----------------------------------------
+        // CANCELAR
+        // -----------------------------------------
+
         private void btnCancelar_Click(
             object sender,
             EventArgs e)
         {
-            this.Close();
+            Close();
         }
     }
 }

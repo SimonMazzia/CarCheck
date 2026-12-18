@@ -1,8 +1,10 @@
-﻿using carCheckBussines;
+﻿
+using carCheckBussines;
 using carCheckEntities;
 using carCheckServicios;
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace carCheckFront
@@ -14,29 +16,54 @@ namespace carCheckFront
 
         private int vehiculosSeleccionadoId = 0;
 
-        // Colores generales de CarCheck
-        private readonly Color colorAzul =
+        // Paleta visual CarCheck
+        private readonly Color azul =
             Color.FromArgb(0, 122, 204);
 
-        private readonly Color colorAzulOscuro =
-            Color.FromArgb(52, 73, 94);
+        private readonly Color azulOscuro =
+            Color.FromArgb(25, 43, 65);
 
-        private readonly Color colorFondo =
-            Color.FromArgb(239, 244, 250);
+        private readonly Color azulHover =
+            Color.FromArgb(0, 96, 165);
 
-        private readonly Color colorBorde =
-            Color.FromArgb(220, 225, 232);
+        private readonly Color fondo =
+            Color.FromArgb(243, 246, 250);
+
+        private readonly Color blanco =
+            Color.White;
+
+        private readonly Color texto =
+            Color.FromArgb(43, 55, 70);
+
+        private readonly Color textoSecundario =
+            Color.FromArgb(125, 137, 150);
+
+        private readonly Color borde =
+            Color.FromArgb(228, 233, 239);
+
+        private readonly Color rojo =
+            Color.FromArgb(192, 57, 43);
+
+        private readonly Color verde =
+            Color.FromArgb(35, 160, 115);
 
         public frmVehiculos()
         {
             InitializeComponent();
 
-            Load += frmVehiculos_Load;
+            // El evento Load ya está registrado en el Designer.
+            // Evitamos ejecutarlo dos veces.
+
+            panelTop.Paint += panelTop_Paint;
+            panelFormulario.Paint += panelFormulario_Paint;
+            panelTabla.Paint += panelTabla_Paint;
+
+            BackColor = fondo;
+            Font = new Font("Segoe UI", 9F);
+            DoubleBuffered = true;
         }
 
-        private void frmVehiculos_Load(
-            object sender,
-            EventArgs e)
+        private void frmVehiculos_Load(object sender, EventArgs e)
         {
             EstilizarFormulario();
             EstilizarTabla();
@@ -50,20 +77,34 @@ namespace carCheckFront
 
         private void EstilizarFormulario()
         {
-            BackColor = colorFondo;
+            BackColor = fondo;
 
-            // Panel superior
-            panelTop.BackColor = colorAzul;
+            // Encabezado
+            panelTop.BackColor = azulOscuro;
 
-            label1.ForeColor = Color.White;
             label1.Font =
-                new Font(
-                    "Segoe UI",
-                    18F,
-                    FontStyle.Bold);
+                new Font("Segoe UI", 22F, FontStyle.Bold);
+
+            label1.ForeColor = blanco;
+
+            lblSubtitulo.Font =
+                new Font("Segoe UI", 9.5F);
+
+            lblSubtitulo.ForeColor =
+                Color.FromArgb(195, 210, 225);
 
             // Panel del formulario
-            panelFormulario.BackColor = Color.White;
+            panelFormulario.BackColor = blanco;
+
+            lblTituloFormulario.Font =
+                new Font("Segoe UI", 12F, FontStyle.Bold);
+
+            lblTituloFormulario.ForeColor = texto;
+
+            lblAyuda.Font =
+                new Font("Segoe UI", 8.5F);
+
+            lblAyuda.ForeColor = textoSecundario;
 
             // Etiquetas
             EstilizarLabel(lblMarca);
@@ -72,143 +113,190 @@ namespace carCheckFront
             EstilizarLabel(lblAño);
             EstilizarLabel(lblKilometraje);
 
-            // TextBox
+            // Campos
             EstilizarTextBox(txtMarca);
             EstilizarTextBox(txtModelo);
             EstilizarTextBox(txtPatente);
 
-            // NumericUpDown
             EstilizarNumericUpDown(numericUpDownAnio);
             EstilizarNumericUpDown(numericUpDownKm);
 
             // Botones
-            EstilizarBotonPrincipal(btnAgregar);
-            EstilizarBotonSecundario(btnModificar);
-            EstilizarBotonEliminar(btnEliminar);
-            EstilizarBotonLimpiar(btnLimpiar);
+            EstilizarBoton(
+                btnAgregar,
+                azul,
+                blanco,
+                azulHover
+            );
+
+            EstilizarBoton(
+                btnModificar,
+                azulOscuro,
+                blanco,
+                Color.FromArgb(43, 65, 91)
+            );
+
+            EstilizarBoton(
+                btnEliminar,
+                rojo,
+                blanco,
+                Color.FromArgb(155, 42, 32)
+            );
+
+            EstilizarBoton(
+                btnLimpiar,
+                Color.FromArgb(108, 117, 125),
+                blanco,
+                Color.FromArgb(85, 94, 102)
+            );
+
+            // Tabla
+            lblTituloTabla.Font =
+                new Font("Segoe UI", 12F, FontStyle.Bold);
+
+            lblTituloTabla.ForeColor = texto;
+
+            panelFormulario.Invalidate();
+            panelTabla.Invalidate();
+            panelTop.Invalidate();
         }
+
+        // =========================================================
+        // ETIQUETAS
+        // =========================================================
 
         private void EstilizarLabel(Label label)
         {
             label.Font =
-                new Font(
-                    "Segoe UI",
-                    9.5F,
-                    FontStyle.Bold);
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
 
-            label.ForeColor = colorAzulOscuro;
+            label.ForeColor = texto;
         }
+
+        // =========================================================
+        // CAMPOS DE TEXTO
+        // =========================================================
 
         private void EstilizarTextBox(TextBox textBox)
         {
             textBox.Font =
-                new Font(
-                    "Segoe UI",
-                    10F);
+                new Font("Segoe UI", 10F);
 
-            textBox.BackColor = Color.White;
-            textBox.ForeColor =
-                Color.FromArgb(40, 40, 40);
+            textBox.BackColor = blanco;
+            textBox.ForeColor = texto;
 
             textBox.BorderStyle =
                 BorderStyle.FixedSingle;
         }
 
-        private void EstilizarNumericUpDown(
-            NumericUpDown numeric)
+        private void EstilizarNumericUpDown(NumericUpDown numeric)
         {
             numeric.Font =
-                new Font(
-                    "Segoe UI",
-                    10F);
+                new Font("Segoe UI", 10F);
 
-            numeric.BackColor = Color.White;
-            numeric.ForeColor =
-                Color.FromArgb(40, 40, 40);
+            numeric.BackColor = blanco;
+            numeric.ForeColor = texto;
+
+            numeric.BorderStyle =
+                BorderStyle.FixedSingle;
         }
 
-        private void EstilizarBotonPrincipal(
-            Button boton)
-        {
-            boton.BackColor = colorAzul;
-            boton.ForeColor = Color.White;
+        // =========================================================
+        // BOTONES
+        // =========================================================
 
-            boton.FlatStyle =
-                FlatStyle.Flat;
+        private void EstilizarBoton(
+            Button boton,
+            Color colorFondo,
+            Color colorTexto,
+            Color colorHover)
+        {
+            boton.FlatStyle = FlatStyle.Flat;
 
             boton.FlatAppearance.BorderSize = 0;
 
+            boton.BackColor = colorFondo;
+            boton.ForeColor = colorTexto;
+
             boton.Font =
-                new Font(
-                    "Segoe UI",
-                    9.5F,
-                    FontStyle.Bold);
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
 
             boton.Cursor = Cursors.Hand;
+
+            boton.FlatAppearance.MouseOverBackColor =
+                colorHover;
+
+            boton.FlatAppearance.MouseDownBackColor =
+                colorHover;
         }
 
-        private void EstilizarBotonSecundario(
-            Button boton)
+        // =========================================================
+        // DISEÑO DE PANELES
+        // =========================================================
+
+        private void panelTop_Paint(object sender, PaintEventArgs e)
         {
-            boton.BackColor = colorAzulOscuro;
-            boton.ForeColor = Color.White;
+            if (panelTop.Width <= 0 || panelTop.Height <= 0)
+                return;
 
-            boton.FlatStyle =
-                FlatStyle.Flat;
+            Rectangle rect = panelTop.ClientRectangle;
 
-            boton.FlatAppearance.BorderSize = 0;
+            using (LinearGradientBrush brush =
+                new LinearGradientBrush(
+                    rect,
+                    azulOscuro,
+                    Color.FromArgb(0, 91, 155),
+                    LinearGradientMode.Horizontal))
+            {
+                e.Graphics.FillRectangle(brush, rect);
+            }
 
-            boton.Font =
-                new Font(
-                    "Segoe UI",
-                    9.5F,
-                    FontStyle.Bold);
-
-            boton.Cursor = Cursors.Hand;
+            using (Pen pen = new Pen(
+                Color.FromArgb(0, 150, 220), 3))
+            {
+                e.Graphics.DrawLine(
+                    pen,
+                    0,
+                    panelTop.Height - 2,
+                    panelTop.Width,
+                    panelTop.Height - 2
+                );
+            }
         }
 
-        private void EstilizarBotonEliminar(
-            Button boton)
+        private void panelFormulario_Paint(
+            object sender,
+            PaintEventArgs e)
         {
-            boton.BackColor =
-                Color.FromArgb(192, 57, 43);
-
-            boton.ForeColor = Color.White;
-
-            boton.FlatStyle =
-                FlatStyle.Flat;
-
-            boton.FlatAppearance.BorderSize = 0;
-
-            boton.Font =
-                new Font(
-                    "Segoe UI",
-                    9.5F,
-                    FontStyle.Bold);
-
-            boton.Cursor = Cursors.Hand;
+            DibujarBordePanel(panelFormulario, e);
         }
 
-        private void EstilizarBotonLimpiar(
-            Button boton)
+        private void panelTabla_Paint(
+            object sender,
+            PaintEventArgs e)
         {
-            boton.BackColor =
-                Color.FromArgb(108, 117, 125);
+            // El panel mantiene el fondo general.
+            // La tabla queda visualmente separada.
+        }
 
-            boton.ForeColor = Color.White;
+        private void DibujarBordePanel(
+            Panel panel,
+            PaintEventArgs e)
+        {
+            if (panel.Width <= 0 || panel.Height <= 0)
+                return;
 
-            boton.FlatStyle =
-                FlatStyle.Flat;
+            Rectangle rect = new Rectangle(
+                0,
+                0,
+                panel.Width - 1,
+                panel.Height - 1
+            );
 
-            boton.FlatAppearance.BorderSize = 0;
-
-            boton.Font =
-                new Font(
-                    "Segoe UI",
-                    9.5F,
-                    FontStyle.Bold);
-
-            boton.Cursor = Cursors.Hand;
+            using (Pen pen = new Pen(borde, 1))
+            {
+                e.Graphics.DrawRectangle(pen, rect);
+            }
         }
 
         // =========================================================
@@ -217,14 +305,12 @@ namespace carCheckFront
 
         private void CargarVehiculos()
         {
-            int usuarioId =
-                Sesion.UsuarioActual.Id;
+            int usuarioId = Sesion.UsuarioActual.Id;
 
             dgvVehiculos.DataSource = null;
 
             dgvVehiculos.DataSource =
-                vehiculoNegocio
-                    .ObtenerVehiculosPorUsuario(usuarioId);
+                vehiculoNegocio.ObtenerVehiculosPorUsuario(usuarioId);
 
             if (dgvVehiculos.Columns["Id"] != null)
                 dgvVehiculos.Columns["Id"].Visible = false;
@@ -241,20 +327,16 @@ namespace carCheckFront
         private void ConfigurarColumnas()
         {
             if (dgvVehiculos.Columns["Marca"] != null)
-                dgvVehiculos.Columns["Marca"].HeaderText =
-                    "Marca";
+                dgvVehiculos.Columns["Marca"].HeaderText = "Marca";
 
             if (dgvVehiculos.Columns["Modelo"] != null)
-                dgvVehiculos.Columns["Modelo"].HeaderText =
-                    "Modelo";
+                dgvVehiculos.Columns["Modelo"].HeaderText = "Modelo";
 
             if (dgvVehiculos.Columns["Anio"] != null)
-                dgvVehiculos.Columns["Anio"].HeaderText =
-                    "Año";
+                dgvVehiculos.Columns["Anio"].HeaderText = "Año";
 
             if (dgvVehiculos.Columns["Patente"] != null)
-                dgvVehiculos.Columns["Patente"].HeaderText =
-                    "Patente";
+                dgvVehiculos.Columns["Patente"].HeaderText = "Patente";
 
             if (dgvVehiculos.Columns["Kilometraje"] != null)
             {
@@ -262,8 +344,7 @@ namespace carCheckFront
                     "Kilometraje";
 
                 dgvVehiculos.Columns["Kilometraje"]
-                    .DefaultCellStyle
-                    .Format = "N0";
+                    .DefaultCellStyle.Format = "N0";
             }
         }
 
@@ -271,55 +352,43 @@ namespace carCheckFront
         // AGREGAR
         // =========================================================
 
-        private void btnAgregar_Click(
-            object sender,
-            EventArgs e)
+        private void btnAgregar_Click(object sender, EventArgs e)
         {
             if (!ValidarCampos())
                 return;
 
-            Vehiculo vehiculo =
-                new Vehiculo()
-                {
-                    Marca =
-                        txtMarca.Text.Trim(),
+            Vehiculo vehiculo = new Vehiculo()
+            {
+                Marca = txtMarca.Text.Trim(),
 
-                    Modelo =
-                        txtModelo.Text.Trim(),
+                Modelo = txtModelo.Text.Trim(),
 
-                    Patente =
-                        txtPatente.Text
-                            .Trim()
-                            .ToUpper(),
+                Patente = txtPatente.Text.Trim().ToUpper(),
 
-                    Anio =
-                        (int)numericUpDownAnio.Value,
+                Anio = (int)numericUpDownAnio.Value,
 
-                    Kilometraje =
-                        (int)numericUpDownKm.Value,
+                Kilometraje = (int)numericUpDownKm.Value,
 
-                    UsuarioId =
-                        Sesion.UsuarioActual.Id
-                };
+                UsuarioId = Sesion.UsuarioActual.Id
+            };
 
-            bool ok =
-                vehiculoNegocio.RegistrarVehiculo(
-                    vehiculo,
-                    out string mensaje);
+            bool ok = vehiculoNegocio.RegistrarVehiculo(
+                vehiculo,
+                out string mensaje
+            );
 
             MessageBox.Show(
                 mensaje,
                 "CarCheck",
                 MessageBoxButtons.OK,
-                ok
-                    ? MessageBoxIcon.Information
-                    : MessageBoxIcon.Warning);
+                ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning
+            );
 
             if (ok)
             {
                 CargarVehiculos();
-
                 LimpiarCampos();
+                vehiculosSeleccionadoId = 0;
             }
         }
 
@@ -327,9 +396,7 @@ namespace carCheckFront
         // MODIFICAR
         // =========================================================
 
-        private void btnModificar_Click(
-            object sender,
-            EventArgs e)
+        private void btnModificar_Click(object sender, EventArgs e)
         {
             if (vehiculosSeleccionadoId == 0)
             {
@@ -337,7 +404,8 @@ namespace carCheckFront
                     "Seleccioná un vehículo para modificar.",
                     "CarCheck",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Warning
+                );
 
                 return;
             }
@@ -345,52 +413,39 @@ namespace carCheckFront
             if (!ValidarCampos())
                 return;
 
-            Vehiculo vehiculo =
-                new Vehiculo()
-                {
-                    Id =
-                        vehiculosSeleccionadoId,
+            Vehiculo vehiculo = new Vehiculo()
+            {
+                Id = vehiculosSeleccionadoId,
 
-                    Marca =
-                        txtMarca.Text.Trim(),
+                Marca = txtMarca.Text.Trim(),
 
-                    Modelo =
-                        txtModelo.Text.Trim(),
+                Modelo = txtModelo.Text.Trim(),
 
-                    Patente =
-                        txtPatente.Text
-                            .Trim()
-                            .ToUpper(),
+                Patente = txtPatente.Text.Trim().ToUpper(),
 
-                    Anio =
-                        (int)numericUpDownAnio.Value,
+                Anio = (int)numericUpDownAnio.Value,
 
-                    Kilometraje =
-                        (int)numericUpDownKm.Value,
+                Kilometraje = (int)numericUpDownKm.Value,
 
-                    UsuarioId =
-                        Sesion.UsuarioActual.Id
-                };
+                UsuarioId = Sesion.UsuarioActual.Id
+            };
 
-            bool ok =
-                vehiculoNegocio.ModificarVehiculo(
-                    vehiculo,
-                    out string mensaje);
+            bool ok = vehiculoNegocio.ModificarVehiculo(
+                vehiculo,
+                out string mensaje
+            );
 
             MessageBox.Show(
                 mensaje,
                 "CarCheck",
                 MessageBoxButtons.OK,
-                ok
-                    ? MessageBoxIcon.Information
-                    : MessageBoxIcon.Warning);
+                ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning
+            );
 
             if (ok)
             {
                 CargarVehiculos();
-
                 LimpiarCampos();
-
                 vehiculosSeleccionadoId = 0;
             }
         }
@@ -399,9 +454,7 @@ namespace carCheckFront
         // ELIMINAR
         // =========================================================
 
-        private void btnEliminar_Click(
-            object sender,
-            EventArgs e)
+        private void btnEliminar_Click(object sender, EventArgs e)
         {
             if (vehiculosSeleccionadoId == 0)
             {
@@ -409,40 +462,38 @@ namespace carCheckFront
                     "Seleccioná un vehículo para eliminar.",
                     "CarCheck",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Warning
+                );
 
                 return;
             }
 
-            DialogResult resultado =
-                MessageBox.Show(
-                    "¿Estás seguro de que querés eliminar este vehículo?",
-                    "Eliminar vehículo",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning);
+            DialogResult resultado = MessageBox.Show(
+                "¿Estás seguro de que querés eliminar este vehículo?",
+                "Eliminar vehículo",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning
+            );
 
             if (resultado != DialogResult.Yes)
                 return;
 
-            bool ok =
-                vehiculoNegocio.EliminarVehiculo(
-                    vehiculosSeleccionadoId,
-                    out string mensaje);
+            bool ok = vehiculoNegocio.EliminarVehiculo(
+                vehiculosSeleccionadoId,
+                out string mensaje
+            );
 
             MessageBox.Show(
                 mensaje,
                 "CarCheck",
                 MessageBoxButtons.OK,
-                ok
-                    ? MessageBoxIcon.Information
-                    : MessageBoxIcon.Warning);
+                ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning
+            );
 
             if (ok)
             {
                 CargarVehiculos();
-
                 LimpiarCampos();
-
                 vehiculosSeleccionadoId = 0;
             }
         }
@@ -458,44 +509,32 @@ namespace carCheckFront
             if (e.RowIndex < 0)
                 return;
 
-            DataGridViewRow fila =
-                dgvVehiculos.Rows[e.RowIndex];
+            DataGridViewRow fila = dgvVehiculos.Rows[e.RowIndex];
 
             vehiculosSeleccionadoId =
-                Convert.ToInt32(
-                    fila.Cells["Id"].Value);
+                Convert.ToInt32(fila.Cells["Id"].Value);
 
             txtMarca.Text =
-                fila.Cells["Marca"]
-                    .Value?
-                    .ToString() ?? "";
+                fila.Cells["Marca"].Value?.ToString() ?? "";
 
             txtModelo.Text =
-                fila.Cells["Modelo"]
-                    .Value?
-                    .ToString() ?? "";
+                fila.Cells["Modelo"].Value?.ToString() ?? "";
 
             txtPatente.Text =
-                fila.Cells["Patente"]
-                    .Value?
-                    .ToString() ?? "";
+                fila.Cells["Patente"].Value?.ToString() ?? "";
 
             numericUpDownAnio.Value =
-                Convert.ToDecimal(
-                    fila.Cells["Anio"].Value);
+                Convert.ToDecimal(fila.Cells["Anio"].Value);
 
             numericUpDownKm.Value =
-                Convert.ToDecimal(
-                    fila.Cells["Kilometraje"].Value);
+                Convert.ToDecimal(fila.Cells["Kilometraje"].Value);
         }
 
         // =========================================================
         // LIMPIAR
         // =========================================================
 
-        private void btnLimpiar_Click(
-            object sender,
-            EventArgs e)
+        private void btnLimpiar_Click(object sender, EventArgs e)
         {
             LimpiarCampos();
 
@@ -509,16 +548,12 @@ namespace carCheckFront
         private void LimpiarCampos()
         {
             txtMarca.Clear();
-
             txtModelo.Clear();
-
             txtPatente.Clear();
 
-            numericUpDownAnio.Value =
-                DateTime.Now.Year;
+            numericUpDownAnio.Value = DateTime.Now.Year;
 
-            numericUpDownKm.Value =
-                numericUpDownKm.Minimum;
+            numericUpDownKm.Value = numericUpDownKm.Minimum;
         }
 
         // =========================================================
@@ -527,45 +562,42 @@ namespace carCheckFront
 
         private bool ValidarCampos()
         {
-            if (string.IsNullOrWhiteSpace(
-                txtMarca.Text))
+            if (string.IsNullOrWhiteSpace(txtMarca.Text))
             {
                 MessageBox.Show(
                     "Ingresá la marca del vehículo.",
                     "CarCheck",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Warning
+                );
 
                 txtMarca.Focus();
-
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(
-                txtModelo.Text))
+            if (string.IsNullOrWhiteSpace(txtModelo.Text))
             {
                 MessageBox.Show(
                     "Ingresá el modelo del vehículo.",
                     "CarCheck",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Warning
+                );
 
                 txtModelo.Focus();
-
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(
-                txtPatente.Text))
+            if (string.IsNullOrWhiteSpace(txtPatente.Text))
             {
                 MessageBox.Show(
                     "Ingresá la patente del vehículo.",
                     "CarCheck",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Warning
+                );
 
                 txtPatente.Focus();
-
                 return false;
             }
 
@@ -575,10 +607,10 @@ namespace carCheckFront
                     "Ingresá un año válido.",
                     "CarCheck",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Warning
+                );
 
                 numericUpDownAnio.Focus();
-
                 return false;
             }
 
@@ -594,36 +626,35 @@ namespace carCheckFront
             AutoCompleteStringCollection marcas =
                 new AutoCompleteStringCollection();
 
-            marcas.AddRange(
-                new string[]
-                {
-                    "Audi",
-                    "Alfa Romeo",
-                    "Aston Martin",
-                    "BMW",
-                    "Bentley",
-                    "Bugatti",
-                    "Chevrolet",
-                    "Citroen",
-                    "Dodge",
-                    "Ferrari",
-                    "Fiat",
-                    "Ford",
-                    "Honda",
-                    "Hyundai",
-                    "Jeep",
-                    "Kia",
-                    "Lamborghini",
-                    "Mazda",
-                    "Mercedes-Benz",
-                    "Nissan",
-                    "Peugeot",
-                    "Porsche",
-                    "Renault",
-                    "Toyota",
-                    "Volkswagen",
-                    "Volvo"
-                });
+            marcas.AddRange(new string[]
+            {
+                "Audi",
+                "Alfa Romeo",
+                "Aston Martin",
+                "BMW",
+                "Bentley",
+                "Bugatti",
+                "Chevrolet",
+                "Citroen",
+                "Dodge",
+                "Ferrari",
+                "Fiat",
+                "Ford",
+                "Honda",
+                "Hyundai",
+                "Jeep",
+                "Kia",
+                "Lamborghini",
+                "Mazda",
+                "Mercedes-Benz",
+                "Nissan",
+                "Peugeot",
+                "Porsche",
+                "Renault",
+                "Toyota",
+                "Volkswagen",
+                "Volvo"
+            });
 
             txtMarca.AutoCompleteMode =
                 AutoCompleteMode.SuggestAppend;
@@ -631,8 +662,7 @@ namespace carCheckFront
             txtMarca.AutoCompleteSource =
                 AutoCompleteSource.CustomSource;
 
-            txtMarca.AutoCompleteCustomSource =
-                marcas;
+            txtMarca.AutoCompleteCustomSource = marcas;
         }
 
         // =========================================================
@@ -641,60 +671,60 @@ namespace carCheckFront
 
         private void EstilizarTabla()
         {
-            dgvVehiculos.BorderStyle =
-                BorderStyle.None;
+            dgvVehiculos.AutoGenerateColumns = true;
 
-            dgvVehiculos.EnableHeadersVisualStyles =
-                false;
+            dgvVehiculos.BorderStyle = BorderStyle.None;
+
+            dgvVehiculos.EnableHeadersVisualStyles = false;
 
             dgvVehiculos.ColumnHeadersBorderStyle =
                 DataGridViewHeaderBorderStyle.None;
 
+            // Encabezados
             dgvVehiculos.ColumnHeadersDefaultCellStyle.BackColor =
-                colorAzulOscuro;
+                azulOscuro;
 
             dgvVehiculos.ColumnHeadersDefaultCellStyle.ForeColor =
-                Color.White;
+                blanco;
 
             dgvVehiculos.ColumnHeadersDefaultCellStyle.Font =
-                new Font(
-                    "Segoe UI",
-                    9.5F,
-                    FontStyle.Bold);
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
 
             dgvVehiculos.ColumnHeadersDefaultCellStyle.Alignment =
                 DataGridViewContentAlignment.MiddleLeft;
 
+            dgvVehiculos.ColumnHeadersDefaultCellStyle.Padding =
+                new Padding(10, 0, 5, 0);
+
             dgvVehiculos.ColumnHeadersHeight = 42;
 
+            dgvVehiculos.ColumnHeadersHeightSizeMode =
+                DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+
+            // Celdas
             dgvVehiculos.DefaultCellStyle.Font =
-                new Font(
-                    "Segoe UI",
-                    9.5F);
+                new Font("Segoe UI", 9.5F);
 
-            dgvVehiculos.DefaultCellStyle.ForeColor =
-                Color.FromArgb(45, 45, 45);
+            dgvVehiculos.DefaultCellStyle.ForeColor = texto;
 
-            dgvVehiculos.DefaultCellStyle.BackColor =
-                Color.White;
+            dgvVehiculos.DefaultCellStyle.BackColor = blanco;
 
             dgvVehiculos.DefaultCellStyle.SelectionBackColor =
-                Color.FromArgb(220, 235, 248);
+                Color.FromArgb(224, 239, 251);
 
-            dgvVehiculos.DefaultCellStyle.SelectionForeColor =
-                Color.FromArgb(40, 40, 40);
+            dgvVehiculos.DefaultCellStyle.SelectionForeColor = texto;
+
+            dgvVehiculos.DefaultCellStyle.Padding =
+                new Padding(10, 0, 5, 0);
 
             dgvVehiculos.AlternatingRowsDefaultCellStyle.BackColor =
-                Color.FromArgb(248, 250, 252);
+                Color.FromArgb(247, 249, 252);
 
-            dgvVehiculos.GridColor =
-                colorBorde;
+            dgvVehiculos.GridColor = borde;
 
-            dgvVehiculos.BackgroundColor =
-                Color.White;
+            dgvVehiculos.BackgroundColor = blanco;
 
-            dgvVehiculos.RowHeadersVisible =
-                false;
+            dgvVehiculos.RowHeadersVisible = false;
 
             dgvVehiculos.AutoSizeColumnsMode =
                 DataGridViewAutoSizeColumnsMode.Fill;
@@ -702,31 +732,26 @@ namespace carCheckFront
             dgvVehiculos.SelectionMode =
                 DataGridViewSelectionMode.FullRowSelect;
 
-            dgvVehiculos.MultiSelect =
-                false;
+            dgvVehiculos.MultiSelect = false;
 
-            dgvVehiculos.ReadOnly =
-                true;
+            dgvVehiculos.ReadOnly = true;
 
-            dgvVehiculos.AllowUserToAddRows =
-                false;
+            dgvVehiculos.AllowUserToAddRows = false;
 
-            dgvVehiculos.AllowUserToDeleteRows =
-                false;
+            dgvVehiculos.AllowUserToDeleteRows = false;
 
-            dgvVehiculos.AllowUserToResizeRows =
-                false;
+            dgvVehiculos.AllowUserToResizeRows = false;
 
-            dgvVehiculos.RowTemplate.Height =
-                38;
+            dgvVehiculos.RowTemplate.Height = 40;
 
             dgvVehiculos.CellBorderStyle =
                 DataGridViewCellBorderStyle.SingleHorizontal;
+
+            dgvVehiculos.ClearSelection();
         }
 
-        private void txtMarca_TextChanged(
-            object sender,
-            EventArgs e)
+        // Evento conservado porque está asociado desde el Designer.
+        private void txtMarca_TextChanged(object sender, EventArgs e)
         {
         }
     }

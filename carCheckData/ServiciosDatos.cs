@@ -1,4 +1,5 @@
 ﻿
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,12 +10,31 @@ namespace carCheckData
 {
     public class ServiciosDatos
     {
-        public void Registrar(Servicio servicio)
+        public bool Registrar(Servicio servicio)
         {
             using (var db = new CarCheckDbContext())
             {
+                var vehiculo = db.Vehiculos
+                    .FirstOrDefault(v =>
+                        v.Id == servicio.VehiculoId &&
+                        v.Activo);
+
+                if (vehiculo == null)
+                {
+                    return false;
+                }
+
+                // Actualizar el kilometraje solamente si el nuevo es mayor.
+                if (servicio.Kilometraje > vehiculo.Kilometraje)
+                {
+                    vehiculo.Kilometraje = servicio.Kilometraje;
+                }
+
                 db.Servicios.Add(servicio);
+
                 db.SaveChanges();
+
+                return true;
             }
         }
 
@@ -49,7 +69,7 @@ namespace carCheckData
                 db.SaveChanges();
 
                 return true;
-            } 
+            }
         }
 
         public Servicio ObtenerPorId(int servicioId)
